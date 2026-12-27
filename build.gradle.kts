@@ -1,61 +1,61 @@
 plugins {
-	id("net.fabricmc.fabric-loom-remap")
-	`maven-publish`
+    id("fabric-loom") version "1.9-SNAPSHOT"
+    `maven-publish`
 }
 
+version = project.property("mod_version") as String
+group = project.property("maven_group") as String
+
+base {
+    archivesName.set(project.property("archives_base_name") as String)
+}
+
+val targetJavaVersion = 21
+
 repositories {
+    // Fabric Loom adds the required repositories by default.
 }
 
 loom {
-	splitEnvironmentSourceSets()
+    splitEnvironmentSourceSets()
 
-	mods {
-		register("solstice-client") {
-			sourceSet(sourceSets.main.get())
-			sourceSet(sourceSets.getByName("client"))
-		}
-	}
+    mods {
+        create("solstice-client") {
+            sourceSet(sourceSets.main.get())
+            sourceSet(sourceSets.getByName("client"))
+        }
+    }
 }
 
 dependencies {
-	minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")
-	mappings(loom.officialMojangMappings())
-	modImplementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
-	modImplementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
+    minecraft("com.mojang:minecraft:${project.property("minecraft_version")}")
+    mappings("net.fabricmc:yarn:${project.property("yarn_mappings")}:v2")
+    modImplementation("net.fabricmc:fabric-loader:${project.property("loader_version")}")
+    modImplementation("net.fabricmc:fabric-api:${project.property("fabric_version")}")
 }
 
 tasks.processResources {
-	val version = project.version.toString()
-	inputs.property("version", version)
+    inputs.property("version", project.version)
 
-	filesMatching("fabric.mod.json") {
-		expand("version" to version)
-	}
+    filesMatching("fabric.mod.json") {
+        expand(mapOf("version" to project.version))
+    }
 }
 
 tasks.withType<JavaCompile>().configureEach {
-	options.release = 25
+    options.encoding = "UTF-8"
+    options.release.set(targetJavaVersion)
 }
 
 java {
-	withSourcesJar()
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(targetJavaVersion))
+    }
+    withSourcesJar()
 }
 
-tasks.jar {
-	val projectName = project.name
-	inputs.property("projectName", projectName)
-
-	from("LICENSE") {
-		rename { "${it}_$projectName" }
-	}
-}
-
-publishing {
-	publications {
-		register<MavenPublication>("mavenJava") {
-			from(components["java"])
-		}
-	}
+jar {
+    from("LICENSE") {
+        rename { "${it}_${base.archivesName.get()}" }
+    }
 }
