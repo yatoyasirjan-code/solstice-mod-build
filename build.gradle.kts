@@ -54,7 +54,7 @@ java {
     withSourcesJar()
 }
 
-jar {
+tasks.named<Jar>("jar") {
     from("LICENSE") {
         rename { "${it}_${base.archivesName.get()}" }
     }
