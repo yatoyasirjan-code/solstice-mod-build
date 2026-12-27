@@ -1,1 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "solstice-client",
+  "version": "${version}",
+  "name": "Solstice Client",
+  "description": "Fabric client mod for SolsticeSMP.",
+  "authors": [
+    "IgnitePixel"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.solstice.SolsticeClient"
+    ],
+    "client": [
+      "com.solstice.SolsticeClientClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.11",
+    "fabric-api": "*"
+  }
+}
 
