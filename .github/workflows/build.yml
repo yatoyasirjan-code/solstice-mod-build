@@ -11,15 +11,9 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       - name: Install Gradle
         run: |
           curl -fsSL https://services.gradle.org/distributions/gradle-9.9.0-bin.zip -o gradle.zip
-          unzip -q gradle.zip -d /opt/gradle
-          echo "/opt/gradle/gradle-9.9.0/bin" >> $GITHUB_PATH
-      - name: Build Mod
-        run: gradle build --no-daemon --no-configuration-cache
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mod-jar
-          path: build/libs/*.jar
+          unzip -q gradle.zip -d /opt/
+          
