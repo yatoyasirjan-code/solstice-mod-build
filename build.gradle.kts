@@ -31,7 +31,7 @@ dependencies {
     minecraft("com.mojang:minecraft:${(findProperty("minecraft_version") as String?) ?: "1.21.11"}")
     mappings("net.fabricmc:yarn:${(findProperty("yarn_mappings") as String?) ?: "1.21.11+build.1"}:v2")
     modImplementation("net.fabricmc:fabric-loader:${(findProperty("loader_version") as String?) ?: "0.16.10"}")
-    modImplementation("net.fabricmc:fabric-api:${(findProperty("fabric_version") as String?) ?: "0.119.2+1.21.11"}")
+    modCompileOnly("net.fabricmc.fabric-api:fabric-api:${(findProperty("fabric_version") as String?) ?: "0.139.5+1.21.11"}")
 }
 
 tasks.processResources {
