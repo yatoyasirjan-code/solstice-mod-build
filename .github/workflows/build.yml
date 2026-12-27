@@ -12,9 +12,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: chmod +x gradlew
-      - run: ./gradlew build
+      - uses: gradle/setup-gradle@v5
+      - run: gradle build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: mod-jar
           path: build/libs/*.jar
+          
