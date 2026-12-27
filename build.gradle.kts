@@ -1,5 +1,5 @@
 plugins {
-    id("fabric-loom") version "1.9-SNAPSHOT"
+    id("fabric-loom") version "1.11-SNAPSHOT"
     `maven-publish`
 }
 
@@ -15,10 +15,6 @@ base {
 }
 
 val targetJavaVersion = 21
-
-repositories {
-    // Fabric Loom adds the required repositories by default.
-}
 
 loom {
     splitEnvironmentSourceSets()
