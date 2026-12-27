@@ -19,10 +19,10 @@ jobs:
           echo "/opt/gradle/gradle-9.9.0/bin" >> $GITHUB_PATH
       - name: Build Mod
         run: |
-          gradle build --no-daemon --no-configuration-cache
-          ls -la build/libs || true
+          gradle clean build --no-daemon --no-configuration-cache
+          find build/libs -type f -exec ls -lh {} +
       - uses: actions/upload-artifact@v4
         with:
           name: mod-jar
-          path: build/libs/**
+          path: build/libs/*.jar
           if-no-files-found: warn
