@@ -15,5 +15,14 @@ jobs:
       - name: Install Gradle
         run: |
           curl -fsSL https://services.gradle.org/distributions/gradle-9.9.0-bin.zip -o gradle.zip
-          unzip -q gradle.zip -d /opt/
-          
+          unzip -q gradle.zip -d /opt/gradle
+          echo "/opt/gradle/gradle-9.9.0/bin" >> $GITHUB_PATH
+      - name: Build Mod
+        run: |
+          gradle build --no-daemon --no-configuration-cache
+          ls -la build/libs || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod-jar
+          path: build/libs/**
+          if-no-files-found: warn
