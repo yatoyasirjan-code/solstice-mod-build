@@ -3,11 +3,15 @@ plugins {
     `maven-publish`
 }
 
-version = project.property("mod_version") as String
-group = project.property("maven_group") as String
+val modVersion = (findProperty("mod_version") as String?) ?: "1.0.0"
+val mavenGroup = (findProperty("maven_group") as String?) ?: "com.solstice"
+val archivesBaseName = (findProperty("archives_base_name") as String?) ?: "solstice-client"
+
+version = modVersion
+group = mavenGroup
 
 base {
-    archivesName.set(project.property("archives_base_name") as String)
+    archivesName.set(archivesBaseName)
 }
 
 val targetJavaVersion = 21
@@ -28,10 +32,10 @@ loom {
 }
 
 dependencies {
-    minecraft("com.mojang:minecraft:${project.property("minecraft_version")}")
-    mappings("net.fabricmc:yarn:${project.property("yarn_mappings")}:v2")
-    modImplementation("net.fabricmc:fabric-loader:${project.property("loader_version")}")
-    modImplementation("net.fabricmc:fabric-api:${project.property("fabric_version")}")
+    minecraft("com.mojang:minecraft:${(findProperty("minecraft_version") as String?) ?: "1.21.11"}")
+    mappings("net.fabricmc:yarn:${(findProperty("yarn_mappings") as String?) ?: "1.21.11+build.1"}:v2")
+    modImplementation("net.fabricmc:fabric-loader:${(findProperty("loader_version") as String?) ?: "0.16.10"}")
+    modImplementation("net.fabricmc:fabric-api:${(findProperty("fabric_version") as String?) ?: "0.119.2+1.21.11"}")
 }
 
 tasks.processResources {
