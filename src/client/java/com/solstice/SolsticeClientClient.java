@@ -1,18 +1,18 @@
 package com.solstice;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public class SolsticeClientClient implements ClientModInitializer {
@@ -21,20 +21,16 @@ public class SolsticeClientClient implements ClientModInitializer {
     public static boolean lowEntityDetail = true;
 
     public static float bootAnim = 0.0f;
-    private static KeyMapping openMenuKey;
+    private static KeyBinding openMenuKey;
     private static int cooldown = 0;
 
     @Override
     public void onInitializeClient() {
-        KeyMapping.Category category = KeyMapping.Category.register(
-                ResourceLocation.fromNamespaceAndPath("solstice", "main")
-        );
-
-        openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.solstice.menu",
-                InputConstants.Type.KEYSYM,
+                InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_RIGHT_SHIFT,
-                category
+                KeyBinding.Category.MISC
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -43,11 +39,11 @@ public class SolsticeClientClient implements ClientModInitializer {
                 bootAnim = Math.min(1.0f, bootAnim + 0.04f);
             }
 
-            while (openMenuKey.consumeClick()) {
+            while (openMenuKey.wasPressed()) {
                 if (cooldown == 0 && client.player != null) {
-                    if (client.screen instanceof SolsticeMenuScreen screen) {
+                    if (client.currentScreen instanceof SolsticeMenuScreen screen) {
                         screen.requestClose();
-                    } else if (client.screen == null) {
+                    } else if (client.currentScreen == null) {
                         client.setScreen(new SolsticeMenuScreen());
                     }
                     cooldown = 6;
@@ -55,26 +51,26 @@ public class SolsticeClientClient implements ClientModInitializer {
             }
         });
 
-        HudRenderCallback.EVENT.register((GuiGraphics graphics, DeltaTracker deltaTracker) -> {
+        HudRenderCallback.EVENT.register((DrawContext context, RenderTickCounter tickCounter) -> {
             if (!hudOverlay) return;
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || mc.options.hideGui) return;
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (mc.player == null || mc.options.hudHidden) return;
 
-            float t = easeOutCubic(Math.min(1.0f, bootAnim + deltaTracker.getGameTimeDeltaPartialTick(false) * 0.04f));
+            float t = easeOutCubic(Math.min(1.0f, bootAnim + tickCounter.getTickProgress(false) * 0.04f));
             int x = 8;
             int y = 8 + (int) ((1.0f - t) * -18);
-            int w = 132;
+            int w = 136;
             int h = 28;
 
-            graphics.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xCC8B5CF6);
-            graphics.fill(x, y, x + w, y + h, 0xD812131A);
-            graphics.fill(x, y + h - 3, x + (int) (w * t), y + h, 0xFFA855F7);
+            context.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xCC8B5CF6);
+            context.fill(x, y, x + w, y + h, 0xD812131A);
+            context.fill(x, y + h - 3, x + (int) (w * t), y + h, 0xFFA855F7);
 
-            graphics.drawString(mc.font, "SOLSTICE", x + 6, y + 5, 0xFFFFFFFF, false);
-            graphics.drawString(mc.font, mc.getFps() + " FPS", x + 78, y + 5, 0xFFC4B5FD, false);
-            graphics.drawString(
-                    mc.font,
-                    "P:" + (particleCull ? "ON" : "OFF") + "  E:" + (lowEntityDetail ? "ON" : "OFF"),
+            context.drawText(mc.textRenderer, Text.literal("SOLSTICE"), x + 6, y + 5, 0xFFFFFFFF, false);
+            context.drawText(mc.textRenderer, Text.literal(mc.getCurrentFps() + " FPS"), x + 80, y + 5, 0xFFC4B5FD, false);
+            context.drawText(
+                    mc.textRenderer,
+                    Text.literal("P:" + (particleCull ? "ON" : "OFF") + "  E:" + (lowEntityDetail ? "ON" : "OFF")),
                     x + 6,
                     y + 16,
                     0xFF9CA3AF,
@@ -92,7 +88,7 @@ public class SolsticeClientClient implements ClientModInitializer {
         private boolean closing = false;
 
         protected SolsticeMenuScreen() {
-            super(Component.literal("Solstice Client"));
+            super(Text.literal("Solstice Client"));
         }
 
         public void requestClose() {
@@ -105,7 +101,7 @@ public class SolsticeClientClient implements ClientModInitializer {
         }
 
         private void rebuildWidgets() {
-            this.clearWidgets();
+            this.clearChildren();
 
             int panelW = Math.min(330, this.width - 24);
             int panelH = 206;
@@ -116,38 +112,38 @@ public class SolsticeClientClient implements ClientModInitializer {
             int btnW = panelW - 32;
             int btnX = left + 16;
 
-            this.addRenderableWidget(Button.builder(
+            this.addDrawableChild(ButtonWidget.builder(
                     label("Particle Cull", particleCull),
                     b -> {
                         particleCull = !particleCull;
                         b.setMessage(label("Particle Cull", particleCull));
                     }
-            ).bounds(btnX, top + 50, btnW, 26).build());
+            ).dimensions(btnX, top + 50, btnW, 26).build());
 
-            this.addRenderableWidget(Button.builder(
+            this.addDrawableChild(ButtonWidget.builder(
                     label("HUD Overlay", hudOverlay),
                     b -> {
                         hudOverlay = !hudOverlay;
                         b.setMessage(label("HUD Overlay", hudOverlay));
                     }
-            ).bounds(btnX, top + 84, btnW, 26).build());
+            ).dimensions(btnX, top + 84, btnW, 26).build());
 
-            this.addRenderableWidget(Button.builder(
+            this.addDrawableChild(ButtonWidget.builder(
                     label("Low Entity Detail", lowEntityDetail),
                     b -> {
                         lowEntityDetail = !lowEntityDetail;
                         b.setMessage(label("Low Entity Detail", lowEntityDetail));
                     }
-            ).bounds(btnX, top + 118, btnW, 26).build());
+            ).dimensions(btnX, top + 118, btnW, 26).build());
 
-            this.addRenderableWidget(Button.builder(
-                    Component.literal("Close"),
+            this.addDrawableChild(ButtonWidget.builder(
+                    Text.literal("Close"),
                     b -> requestClose()
-            ).bounds(btnX, top + 158, btnW, 24).build());
+            ).dimensions(btnX, top + 158, btnW, 24).build());
         }
 
-        private Component label(String name, boolean state) {
-            return Component.literal(name + ": " + (state ? "ON" : "OFF"));
+        private Text label(String name, boolean state) {
+            return Text.literal(name + ": " + (state ? "ON" : "OFF"));
         }
 
         @Override
@@ -161,18 +157,18 @@ public class SolsticeClientClient implements ClientModInitializer {
                 progress = Math.max(0.0f, progress - 0.28f);
                 rebuildWidgets();
                 if (progress <= 0.0f) {
-                    Minecraft.getInstance().setScreen(null);
+                    MinecraftClient.getInstance().setScreen(null);
                 }
             }
         }
 
         @Override
-        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            float t = easeOutCubic(Math.min(1.0f, progress + (closing ? -partialTick * 0.12f : partialTick * 0.12f)));
+        public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+            float t = easeOutCubic(Math.min(1.0f, progress + (closing ? -delta * 0.12f : delta * 0.12f)));
             t = Math.max(0.0f, Math.min(1.0f, t));
 
             int backdropAlpha = (int) (t * 135);
-            graphics.fill(0, 0, this.width, this.height, (backdropAlpha << 24));
+            context.fill(0, 0, this.width, this.height, (backdropAlpha << 24));
 
             int panelW = Math.min(330, this.width - 24);
             int panelH = 206;
@@ -183,29 +179,28 @@ public class SolsticeClientClient implements ClientModInitializer {
             int headerColor = (Math.max(0x40, (int) (t * 0xFF)) << 24) | 0x1B162C;
             int bodyColor = (Math.max(0x50, (int) (t * 0xF2)) << 24) | 0x111218;
 
-            graphics.fill(left - 2, top - 2, left + panelW + 2, top + panelH + 2, borderColor);
-            graphics.fill(left, top, left + panelW, top + panelH, bodyColor);
-            graphics.fill(left, top, left + panelW, top + 36, headerColor);
-            graphics.fill(left, top + 35, left + panelW, top + 37, 0xFFA855F7);
+            context.fill(left - 2, top - 2, left + panelW + 2, top + panelH + 2, borderColor);
+            context.fill(left, top, left + panelW, top + panelH, bodyColor);
+            context.fill(left, top, left + panelW, top + 36, headerColor);
+            context.fill(left, top + 35, left + panelW, top + 37, 0xFFA855F7);
 
-            // Animated loading bar inside menu
-            graphics.fill(left + 16, top + 40, left + 16 + (int) ((panelW - 32) * t), top + 43, 0xFFC084FC);
+            context.fill(left + 16, top + 40, left + 16 + (int) ((panelW - 32) * t), top + 43, 0xFFC084FC);
 
-            graphics.drawCenteredString(this.font, "SOLSTICE CLIENT", left + panelW / 2, top + 13, 0xFFFFFFFF);
-            graphics.drawString(
-                    this.font,
-                    "FPS: " + Minecraft.getInstance().getFps(),
+            context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("SOLSTICE CLIENT"), left + panelW / 2, top + 13, 0xFFFFFFFF);
+            context.drawText(
+                    this.textRenderer,
+                    Text.literal("FPS: " + MinecraftClient.getInstance().getCurrentFps()),
                     left + 14,
                     top + panelH - 14,
                     0xFFC4B5FD,
                     false
             );
 
-            super.render(graphics, mouseX, mouseY, partialTick);
+            super.render(context, mouseX, mouseY, delta);
         }
 
         @Override
-        public boolean isPauseScreen() {
+        public boolean shouldPause() {
             return false;
         }
     }
