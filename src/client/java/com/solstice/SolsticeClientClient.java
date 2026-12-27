@@ -8,4 +8,3 @@ public class SolsticeClientClient implements ClientModInitializer {
 		SolsticeClient.LOGGER.info("Solstice Client client initialized.");
 	}
 }
-
