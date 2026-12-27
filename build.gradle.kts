@@ -1,6 +1,53 @@
+plugins {
+    id("fabric-loom") version "1.11.8"
+    java
+}
+
+version = "1.0.0"
+group = "com.solstice"
+
+base {
+    archivesName.set("solstice-client")
+}
+
+repositories {
+    mavenCentral()
+    maven("https://maven.fabricmc.net/")
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        create("solstice-client") {
+            sourceSet(sourceSets["main"])
+            sourceSet(sourceSets["client"])
+        }
+    }
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:1.21.11")
     mappings("net.fabricmc:yarn:1.21.11+build.1:v2")
     modImplementation("net.fabricmc:fabric-loader:0.20.1")
     modImplementation("net.fabricmc.fabric-api:fabric-api:0.141.7+1.21.11")
+}
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(21))
+    }
+    withSourcesJar()
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(21)
+    options.encoding = "UTF-8"
+}
+
+tasks.processResources {
+    inputs.property("version", project.version)
+    filesMatching("fabric.mod.json") {
+        expand("version" to project.version)
+    }
 }
